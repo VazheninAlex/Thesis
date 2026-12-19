@@ -1,9 +1,13 @@
-\documentclass[aspectratio=169]{beamer}
+\documentclass{beamer}
 
-% \graphicspath{{figs}}  % your figures here
+\graphicspath{{..}}
+
+\usepackage[T1,T2A]{fontenc}
+\usepackage[main=russian,english]{babel}
 
 \usepackage{cmap}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage{array}
 \usepackage{multicol}
 \usepackage{booktabs}
@@ -11,26 +15,32 @@
 \usepackage{amssymb,amsfonts,amsmath}
 
 \usecolortheme{beaver}
-\usefonttheme[onlymath]{serif}  % math fonts as in article
+\usefonttheme[onlymath]{serif}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}[page number]
 \setbeamertemplate{blocks}[rounded=true,shadow=true]
-\setbeamersize{text margin left=0.5cm,text margin right=0.5cm}
+\setbeamersize{text margin left=0.9em,text margin right=0.9em}
 \setbeamerfont{author}{size=\normalsize}
 \setbeamerfont{institute}{size=\normalsize}
 \setbeamerfont{date}{size=\normalsize}
+\setbeamertemplate{enumerate item}{\insertenumlabel)}
+\setbeamertemplate{enumerate subitem}{\insertenumlabel)}
+\setbeamertemplate{enumerate subsubitem}{\insertenumlabel)}
 
-\title{Title}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\title{Восстановление пропусков в многомерных временных рядах по фазовой траектории ковариационных матриц}
 \author{
-    Name Surname\\
-    Consultant: Name Surname, PhD/DSc\\
-    Expert: Name Surname, PhD/DSc
+    Важенин Алексей Антонович\\
+    Научный руководитель: к.ф.-м.н. Грабовой~А.\,В.\\
+    Научный консультант: Дорин~Д.~Д.\\
+    Эксперт: д.ф.-м.н. Стрижов~В.~В.
 }
 \institute{
-    Course: My first scientific paper\\
-    Intelligent Systems Department, MIPT
+    Кафедра интеллектуальных систем ФПМИ МФТИ\\
 }
-\date{Date}
+\date{Москва --- 2026}
 
 \begin{document}
 
@@ -39,80 +49,267 @@
     \maketitle
 \end{frame}
 
-\begin{frame}{Title or a main part of it}
-    Couple of motivational sentences ...
-    \begin{block}{Goal}
-        Investigate ... 
-    \end{block}
-    \begin{block}{Problem}
-        Put the brief idea here ...
-    \end{block}
-    \begin{block}{Solution}
-        Your results appears twice, as a promise here and as a contribution later ...
-        \begin{enumerate}[1)]
-            \item Set ...
-            \item Put ...
-            \item Get ...
-        \end{enumerate}
-    \end{block}
+\begin{frame}{Восстановление пропусков по фазовой траектории}
+    Многомерный временной ряд задан многоканальными измерениями, на части отрезков времени значения пропущены.
+
+    \medskip
+    \textbf{Задача.} Построить метод восстановления пропусков, который учитывает \alert{\textbf{геометрию пространства}} ковариационных матриц и сохраняет качество на длинных пропусках.
+
+    \medskip
+    \textbf{Метод решения.}
+    \begin{enumerate}
+        \item Ковариационная матрица скользящего окна рассматривается как точка риманова многообразия.
+        \item Проекция в касательное пространство даёт фазовую траекторию.
+        \item По траектории оценивается дифференциальное уравнение, пропуск восстанавливается его интегрированием.
+    \end{enumerate}
+
+    \medskip
+    \textbf{Мотивация.} Пропуски в данных затрудняют их дальнейший анализ, а существующие методы восстановления не учитывают \alert{\textbf{связи между каналами}} либо теряют качество на длинных пропусках.
 \end{frame}
 
-\begin{frame}{One-slide talk}
-    What the audience sees on the figure.
-    \begin{columns}
-    \begin{column}{0.5\textwidth}
-        \begin{enumerate}[1)]
-            \item Notation
-            \item Subjects
-        \end{enumerate}
-    \end{column}
+\begin{frame}{Предлагаемый метод}
+    Рассматривается многомерный временной ряд $x(t)\in\mathbb{R}^{h}$, где $h$ --- число каналов. Состояние системы описывается ковариационной матрицей скользящего окна
+    \[
+        C(t)=\sum_{\tau} w(\tau)\, x(t+\tau)x(t+\tau)^{\top}\in\mathrm{SPD}(h),
+    \]
+    где $w(\tau)$ --- вес окна; $\mathrm{SPD}(h)$ --- множество симметричных положительно определённых матриц $h\times h$. Фазовые координаты --- отображение в касательное пространство с опорной матрицей $\bar R$ (риманово среднее):
+    \[
+        p(t)=\mathrm{vec}_{\sqrt{2}}\log\!\big(\bar R^{-1/2}C(t)\bar R^{-1/2}\big)\in\mathbb{R}^{h(h+1)/2}.
+    \]
+    Здесь $\mathrm{vec}_{\sqrt{2}}$ --- развёртка верхнего треугольника симметричной матрицы в вектор: диагональ без изменения, внедиагональ $\times\sqrt{2}$.
+\end{frame}
+
+\begin{frame}{Предлагаемый метод}
+    Вектор состояния $z(t)$ --- результат применения метода главных компонент (PCA) к $p(t)$. Линейной регрессией оцениваем дифференциальное уравнение:
+    \[
+        \dot z = A z + b
+    \]
+    Пропуск восстанавливается численным интегрированием, краевые условия --- значения ряда до и после пропуска.\\ По полученным $C(t)$ восстанавливаем $x(t)$ как условное математическое ожидание по соседним наблюдениям:
+    \[
+        \mathbb{E}\!\left[x_{\mathrm{mis}}\,\middle|\,x_{\mathrm{obs}}\right]
+        = \mu_{\mathrm{mis}} + C_{\mathrm{mo}}\,C_{\mathrm{oo}}^{-1}
+        \bigl(x_{\mathrm{obs}} - \mu_{\mathrm{obs}}\bigr),
+    \]
+    где $x_{\mathrm{obs}}$, $x_{\mathrm{mis}}$ --- наблюдаемые и пропущенные отсчеты, $\mu_{\mathrm{obs}}$ и $\mu_{\mathrm{mis}}$
+    --- их математические ожидания, а
+    $C_{\mathrm{oo}}$, $C_{\mathrm{mo}}$ --- блоки матрицы $C$ между наблюдаемыми и пропущенными отсчётами.
+\end{frame}
+
+\begin{frame}{Схема метода}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    box/.style={
+        draw=black!55, fill=black!5, line width=0.9pt,
+        rounded corners=5pt, minimum width=3.9cm, minimum height=2.65cm
+    },
+    title/.style={
+        font=\small\bfseries, text=black!90,
+        align=center, text width=4.0cm
+    },
+    arr/.style={
+        -{Latex[length=2.4mm, width=1.7mm]},
+        line width=1.1pt, draw=black!80
+    },
+    albl/.style={
+        font=\scriptsize, align=center, text=black!85,
+        fill=white, inner sep=1.5pt
+    }
+]
+
+% ===================== ВЕРХНИЙ РЯД =====================
+
+% --- 1. Сигналы ЭЭГ ---
+\node[title] at (0, 4.0) {Сигнал};
+\node[box] (b1) at (0, 2.4) {};
+\begin{scope}[shift={(0, 2.4)}]
+    \draw[blue!60!black, line width=1.0pt] (-1.65,0.55) sin (-1.42,0.72) cos (-1.19,0.55) sin (-0.96,0.38) cos (-0.78,0.52);
+    \draw[blue!60!black, line width=1.0pt] (-1.65,0.05) sin (-1.40,0.22) cos (-1.15,0.05) sin (-0.90,-0.12) cos (-0.78,0.02);
+    \draw[blue!60!black, line width=1.0pt] (-1.65,-0.45) sin (-1.45,-0.28) cos (-1.25,-0.45) sin (-1.05,-0.62) cos (-0.78,-0.48);
+    \fill[red!15] (-0.35,-0.75) rectangle (0.35,0.90);
+    \draw[red!70!black, line width=0.8pt, pattern=north east lines, pattern color=red!60!black]
+        (-0.35,-0.75) rectangle (0.35,0.90);
+    \node[text=red!70!black, font=\normalsize\bfseries] at (0,0.10) {?};
+    \draw[blue!60!black, line width=1.0pt] (0.78,0.52) sin (0.98,0.70) cos (1.18,0.52) sin (1.38,0.35) cos (1.65,0.55);
+    \draw[blue!60!black, line width=1.0pt] (0.78,0.02) sin (1.02,0.20) cos (1.26,0.02) sin (1.48,-0.15) cos (1.65,0.05);
+    \draw[blue!60!black, line width=1.0pt] (0.78,-0.48) sin (0.98,-0.30) cos (1.18,-0.48) sin (1.38,-0.65) cos (1.65,-0.45);
+    \node[font=\scriptsize] at (-1.15,-1.02) {\(x_{\mathrm{obs}}\)};
+    \node[font=\scriptsize, text=red!70!black] at (0,-1.02) {\(x_{\mathrm{mis}}\)};
+    \node[font=\scriptsize] at (1.15,-1.02) {\(x_{\mathrm{obs}}\)};
+\end{scope}
+
+% Стрелка 1 -> 2
+\draw[arr] (2.10, 2.4) -- (2.70, 2.4);
+\node[albl] at (2.40, 2.72) {\(w(\tau)\)};
+
+% --- 2. Ковариации окон ---
+\node[title] at (4.8, 4.0) {Ковариации окон};
+\node[box] (b2) at (4.8, 2.4) {};
+\begin{scope}[shift={(4.8, 2.4)}]
+    \draw[blue!60!black, line width=1.0pt] (-1.60,0.20) sin (-1.10,0.38) cos (-0.60,0.20) sin (-0.10,0.02) cos (0.40,0.20) sin (0.90,0.34) cos (1.60,0.20);
+    \draw[black!55, dashed, fill=black!10, fill opacity=0.5] (-0.30,-0.14) rectangle (0.60,0.50);
+    \node[font=\scriptsize] at (0,-0.98) {\(C(t)\in\mathrm{SPD}(h)\)};
+\end{scope}
+
+% Стрелка 2 -> 3
+\draw[arr] (6.90, 2.4) -- (7.50, 2.4);
+\node[albl] at (7.20, 2.72) {\(\mathrm{Log}\)};
+
+% --- 3. Касательное пространство ---
+\node[title] at (9.6, 4.0) {Касательное пр-во};
+\node[box] (b3) at (9.6, 2.4) {};
+\begin{scope}[shift={(9.6, 2.4)}]
+    % Многообразие SPD
+    \fill[blue!12] (-1.55,-0.30) .. controls (-0.55,0.35) and (0.55,0.35) .. (1.55,-0.30)
+                   -- (1.55,-0.52) .. controls (0.55,0.10) and (-0.55,0.10) .. (-1.55,-0.52) -- cycle;
+    \draw[black!55, line width=0.9pt] (-1.55,-0.30) .. controls (-0.55,0.35) and (0.55,0.35) .. (1.55,-0.30);
+
+    % Касательная плоскость
+    \fill[black!8] (-1.20,0.55) -- (0.85,0.55) -- (1.30,0.98) -- (-0.75,0.98) -- cycle;
+    \draw[black!55, dashed] (-1.20,0.55) -- (0.85,0.55) -- (1.30,0.98) -- (-0.75,0.98) -- cycle;
+    \node[font=\scriptsize] at (0.10,0.80) {\(T_{\bar R}\mathcal{P}_C\)};
+
+    % Точки на многообразии
+    \fill[blue!60!black] (-0.95,0.00) circle (2.4pt);
+    \fill[blue!60!black] (0.95,0.00) circle (2.4pt);
+    \fill[red!70!black] (0,0.16) circle (2.8pt);
+    \node[font=\scriptsize\bfseries, text=red!70!black, below=1pt] at (0,0.14) {\(\bar R\)};
+
+    % Стрелки в стиле референса: полупрозрачные конусы к плоскости
+    \draw[-{Latex[length=3.2mm, width=2.6mm]}, draw=black!40, fill=blue!25, line width=0.8pt]
+        (-0.95,0.06) -- (-0.80,0.54);
+    \draw[-{Latex[length=3.2mm, width=2.6mm]}, draw=black!40, fill=blue!25, line width=0.8pt]
+        (0.95,0.06) -- (0.86,0.54);
+
+    \node[font=\scriptsize] at (0,-0.95) {\(\mathrm{SPD}(h)\to\mathbb{R}^{h(h+1)/2}\)};
+\end{scope}
+
+% --- Переход 3 -> (вправо к краю) и (слева) -> 4 ---
+\draw[arr] (11.70, 2.4) -- (12.45, 2.4);
+\node[albl] at (12.08, 2.72) {\(\mathrm{PCA}\)};
+
+\draw[arr] (-3.0, -3.0) -- (-2.0, -3.0);
+\node[albl] at (-2.50, -2.68) {\(\mathrm{PCA}\)};
+
+% ===================== НИЖНИЙ РЯД =====================
+
+% --- 4. Фазовая траектория ---
+\node[title] at (0, -1.35) {Фазовая траектория};
+\node[box] (b4) at (0, -3.0) {};
+\begin{scope}[shift={(0, -3.0)}]
+    \draw[->, black!50] (-1.45,-0.55) -- (1.55,-0.55);
+    \draw[->, black!50] (-1.45,-0.55) -- (-1.45,0.95);
+    \fill[blue!60!black] (-1.18,-0.30) circle (2.5pt);
+    \fill[blue!60!black] (-0.88,-0.12) circle (2.5pt);
+    \fill[blue!60!black] (-0.58,0.04) circle (2.5pt);
+    \fill[red!15] (-0.12,0.18) ellipse (0.45 and 0.22);
+    \draw[red!70!black, dashed, line width=0.9pt] (-0.12,0.18) ellipse (0.45 and 0.22);
+    \fill[blue!60!black] (0.48,0.34) circle (2.5pt);
+    \fill[blue!60!black] (0.88,0.56) circle (2.5pt);
+    \fill[blue!60!black] (1.22,0.82) circle (2.5pt);
+    \draw[blue!60!black, dashed, thick] (-1.18,-0.30) .. controls (-0.45,0.02) and (0.30,0.20) .. (1.22,0.82);
+    \node[font=\scriptsize] at (0,-0.95) {\(z(t) = V^\top p(t)\)};
+\end{scope}
+
+% Стрелка 4 -> 5
+\draw[arr] (2.10, -3.0) -- (2.70, -3.0);
+
+% --- 5. Уравнение движения ---
+\node[title] at (4.8, -1.35) {Уравнение движения};
+\node[box] (b5) at (4.8, -3.0) {};
+\begin{scope}[shift={(4.8, -3.0)}]
+    \fill[blue!60!black] (-1.25,-0.25) circle (2.8pt);
+    \node[font=\scriptsize, below=1pt] at (-1.25,-0.27) {\(z_L\)};
+    \fill[blue!60!black] (1.25,0.50) circle (2.8pt);
+    \node[font=\scriptsize, above=1pt] at (1.25,0.52) {\(z_R\)};
+    \draw[red!70!black, line width=1.4pt, -{Latex[length=2.2mm]}]
+        (-1.25,-0.25) .. controls (-0.55,0.30) and (0.35,0.20) .. (1.22,0.48);
+    \foreach \x/\y in {-0.75/0.02, -0.15/0.24, 0.45/0.30} {
+        \draw[->, red!70!black, thin] (\x,\y) -- ++(0.18,0.12);
+    }
+    \node[font=\scriptsize] at (0,-0.95) {\(\dot z = Az + b\)};
+\end{scope}
+
+% Стрелка 5 -> 6
+\draw[arr] (6.90, -3.0) -- (7.50, -3.0);
+\node[albl] at (7.20, -2.68) {\(Exp\)};
+
+% --- 6. Заполнение пропусков ---
+\node[title] at (9.6, -1.35) {Заполнение пропусков};
+\node[box] (b6) at (9.6, -3.0) {};
+\begin{scope}[shift={(9.6, -3.0)}]
+    \draw[blue!60!black, line width=1.0pt] (-1.60,0.52) sin (-1.38,0.70) cos (-1.16,0.52) sin (-0.94,0.34) cos (-0.72,0.48);
+    \draw[red!70!black, line width=1.3pt, densely dashed] (-0.72,0.48) sin (-0.46,0.66) cos (-0.20,0.48) sin (0.06,0.30) cos (0.32,0.48);
+    \draw[blue!60!black, line width=1.0pt] (0.32,0.48) sin (0.58,0.66) cos (0.84,0.48) sin (1.10,0.30) cos (1.35,0.46);
+    \foreach \x/\y in {-0.55/0.52, -0.30/0.54, -0.05/0.42, 0.18/0.38} {
+        \fill[red!70!70!black] (\x,\y) circle (2.3pt);
+    }
+    \node[font=\scriptsize, text=red!70!black] at (0,-0.18) {\(\hat x_{\mathrm{mis}}\)};
+    \node[font=\scriptsize] at (0,-0.95) {\(\mathbb{E}[x_{\mathrm{mis}}\mid x_{\mathrm{obs}}]\)};
+\end{scope}
+
+\end{tikzpicture}%
+}
+\end{frame}
+
+\begin{frame}{Возврат к положению равновесия: синтетические данные}
+    \begin{columns}[T]
         \begin{column}{0.5\textwidth}
-            \begin{figure}[h]
-                \centering
-                \includegraphics[width=0.8\textwidth]{example-image}
-                \caption{Caption}
-            \end{figure}    
+            \includegraphics[width=\linewidth]{phase_trajectory_6_full_cycle.png}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \small
+            \begin{block}{Постановка}
+                Синтетические данные по протоколу MOVING: воображение действия (MI) и его выполнение (ME) для трёх видов движений, блок по 72 с, 5 электродов (C3, C4, Cz, FC6, CP2), 500 Гц.
+            \end{block}
+            \begin{block}{Результат}
+                Фазовая траектория ковариационных матриц. Петля практически замкнута: старт и конец близки, но не совпадают из-за смещённости оценки ковариации на краях эпох. Значит, у уравнения движения есть устойчивое положение равновесия.
+            \end{block}
         \end{column}
     \end{columns}
-    What are the consequences?
 \end{frame}
 
-\begin{frame}{Problem statement}
-    Given a dataset $\mathfrak{D} = \left\{ (\mathbf{x}_i, y_i) \right\}_{i=1}^{N}$ ...
-\end{frame}
-
-\begin{frame}{Solution}
-    We propose ...
-\end{frame}
-
-\begin{frame}{Experiments}
-    We consider a MNIST dataset ...
-    \begin{columns}
+\begin{frame}{Возврат к положению равновесия: реальные данные}
+    \begin{columns}[T]
         \begin{column}{0.5\textwidth}
-            \begin{figure}[h]
-                \centering
-                \includegraphics[width=0.7\textwidth]{example-image-a}
-                \caption{Caption A}
-            \end{figure}    
+            \includegraphics[width=\linewidth]{phase_trajectory_5_full_cycle.png}
         \end{column}
         \begin{column}{0.5\textwidth}
-            \begin{figure}[h]
-                \centering
-                \includegraphics[width=0.7\textwidth]{example-image-b}
-                \caption{Caption B}
-            \end{figure}    
+            \small
+            \begin{block}{Постановка}
+                Сигнал ЭЭГ из датасета MOVING для одного испытуемого, зонд из пяти электродов, 500 Гц; триплеты rest --- MI --- ME, блоки по 72 с. Фазовые траектории усреднены по эпохам.
+            \end{block}
+            \begin{block}{Результат}
+                Остаточный сдвиг у реальных данных растягивает спираль и разводит её концы, поэтому возврат к положению равновесия не наблюдается. Поведение близко к периодическому, что даёт гипотезу о паре комплексно-сопряжённых собственных значений матрицы динамики $A$.
+            \end{block}
         \end{column}
     \end{columns}
-    Results show ...
 \end{frame}
 
-\begin{frame}{Conclusion}
-    \begin{enumerate}[1)]
-        \item We consider a problem ...
-        \item We propose ...
-        \item Experiments show ...
-        \item Our method outperforms ...
+\begin{frame}{Движение разными руками}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \includegraphics[width=\linewidth]{рис_панельA.png}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \small
+            \begin{block}{Постановка}
+                Сигналы ЭЭГ при сжатии левого и правого кулака; два электрода C3 (левое полушарие) и C4 (правое полушарие), полоса 8--30 Гц.
+            \end{block}
+            \begin{block}{Результат}
+                Отклонение траектории от диагонали симметрично: при движении левой рукой сильнее падает мощность на C4, правой --- на C3. После движения заметен бета-отскок, соответствующий модели затухающего осциллятора, поэтому матрица $A$ должна иметь пару комплексных собственных значений.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Дальнейшие шаги}
+    \begin{enumerate}
+        \item Подобрать дифференциальное уравнение по фазовой траектории линейной регрессией. Восстановить пропущенные участки ряда.
+        \item Сравнить результат с методом согласования потоков на данных с искусственно внесёнными пропусками по риманову расстоянию между истинными и восстановленными $C(t)$.
+        \item Сравнить с основным классическим методом решения данной задачи: сферичесской сплайн-интерполяцией, а также с методами, основанными на генеративных подходах машинного обучения. Используем метрику NRMSE --- корень из среднеквадратичной ошибки, нормированный на масштаб сигнала, чтобы число было безразмерным и сравнимым между каналами.
     \end{enumerate}
 \end{frame}
 
-\end{document} 
+\end{document}
