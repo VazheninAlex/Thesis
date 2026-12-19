@@ -1,48 +1,38 @@
-# Title
-
-<!-- Change `kisnikser/m1p-template` to `intsystems/your-repository`-->
-[![License](https://badgen.net/github/license/kisnikser/m1p-template?color=green)](https://github.com/kisnikser/m1p-template/blob/main/LICENSE)
-[![GitHub Contributors](https://img.shields.io/github/contributors/kisnikser/m1p-template)](https://github.com/kisnikser/m1p-template/graphs/contributors)
-[![GitHub Issues](https://img.shields.io/github/issues-closed/kisnikser/m1p-template.svg?color=0088ff)](https://github.com/kisnikser/m1p-template/issues)
-[![GitHub Pull Requests](https://img.shields.io/github/issues-pr-closed/kisnikser/m1p-template.svg?color=7f29d6)](https://github.com/kisnikser/m1p-template/pulls)
-
 <table>
     <tr>
-        <td align="left"> <b> Author </b> </td>
-        <td> Name Surname </td>
+        <td align="center"> <b> Название исследуемой задачи </b> </td>
+        <td> Восстановление пропусков в многомерных временных рядах по фазовой траектории ковариационных матриц </td>
     </tr>
     <tr>
-        <td align="left"> <b> Consultant </b> </td>
-        <td> Name Surname, PhD/DSc </td>
+        <td align="center"> <b> Тип научной работы </b> </td>
+        <td> ВКР </td>
     </tr>
     <tr>
-        <td align="left"> <b> Advisor </b> </td>
-        <td> Name Surname, PhD/DSc </td>
+        <td align="center"> <b> Автор </b> </td>
+        <td> Важенин Алексей Антонович </td>
+    </tr>
+    <tr>
+        <td align="center"> <b> Научный руководитель </b> </td>
+        <td> к.ф.-м.н. Грабовой Андрей Валериевич </td>
     </tr>
 </table>
 
-## Assets
+# Аннотация
 
-- [LinkReview](LINKREVIEW.md)
-- [Code](code)
-- [Paper](paper/main.pdf)
-- [Slides](slides/main.pdf)
+Рассматривается задача восстановления пропусков (импутации) в многоканальных временных рядах, регистрируемых сетями пространственно распределённых датчиков. Предлагается метод, описывающий состояние системы ковариационной матрицей скользящего окна, учитывающей взаимное расположение сенсоров. Для работы с положительно определёнными матрицами используется риманова геометрия: переход в касательное пространство относительно риманова среднего обеспечивает инвариантность к линейному смешиванию каналов и пересчёту единиц. В касательных координатах выделяются главные моды (PCA), динамика траектории описывается дифференциальным уравнением в латентном пространстве (линейной моделью или согласованием потоков), численно интегрируется через пропуск с краевыми условиями, а отсутствующие отсчёты восстанавливаются как условное математическое ожидание по наблюдаемым каналам и предсказанной ковариации. Обсуждается протокол оценки на отложенных данных по восстановленному сигналу в сравнении с классическими методами многоканальной импутации.
 
-## Abstract
 
-TODO
+# Установка
 
-## Citation
+Чтобы повторить результаты вычислительного эксперимента, рекомендуется установить все необходимые зависимости.
+Файл ``requirements.txt`` находится в директории ``code``.
+Для установки
 
-If you find our work helpful, please cite us.
-```BibTeX
-@article{citekey,
-    title={Title},
-    author={Name Surname, Name Surname (consultant), Name Surname (advisor)},
-    year={2025}
-}
-```
+- Сделайте ``git clone`` этого репозитория.
+- Создайте новое ``conda`` окружение и активируйте его.
+- Запустите ``pip install -r requirements.txt``.
 
-## Licence
 
-Our project is MIT licensed. See [LICENSE](LICENSE) for details.
+# Демонстрация работы
+
+Код со всеми проведенными вычислительными экспериментами [здесь](<https://github.com/intsystems/Kiselev-BS-Thesis/blob/master/code/main.ipynb>).
