@@ -1,6 +1,10 @@
 # Custom
 .DS_Store
 
+# Phase-trajectory code: large data and rendered figures (datasets, figures)
+datasets/
+figures/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
